@@ -101,7 +101,8 @@ class WorkoutsModule: HybridWorkoutsModuleSpec {
         startDate: Date,
         endDate: Date,
         totals: WorkoutTotals,
-        metadata: AnyMap
+        metadata: AnyMap,
+        route: [LocationForSaving]?
     ) throws -> Promise<String> {
 
         let type = try initializeWorkoutActivityType(UInt(workoutActivityType.rawValue))
@@ -215,25 +216,30 @@ class WorkoutsModule: HybridWorkoutsModuleSpec {
         }
 
         return Promise.async {
-            try await withCheckedThrowingContinuation { continuation in
+            try await withCheckedThrowingContinuation({ continuation in
                 // saving workout, samples and route
                 store.save(workout) { (_: Bool, error: Error?) in
                     if let error = error {
                         return continuation.resume(throwing: error)
                     }
-
-                    if initializedSamples.isEmpty {
-                        return continuation.resume(returning: workout.uuid.uuidString)
+                    return continuation.resume()
+                }
+            }) as Void
+            try await withCheckedThrowingContinuation({ continuation in
+                store.add(initializedSamples, to: workout) { (_, error: Error?) in
+                    if let error = error {
+                        return continuation.resume(throwing: error)
                     }
-
-                    store.add(initializedSamples, to: workout) { (_, error: Error?) in
-                        if let error = error {
-                            return continuation.resume(throwing: error)
-                        }
-                        return continuation.resume(returning: workout.uuid.uuidString)
-                    }
+                    return continuation.resume()
+                }
+            }) as Void
+            if let route = route {
+                let saved = try await saveWorkoutRouteInternal(workout: workout, locations: route).await()
+                if !saved {
+                    throw RuntimeError.error(withMessage: "Could not save workout route")
                 }
             }
+            return workout.uuid.uuidString
         }
     }
 

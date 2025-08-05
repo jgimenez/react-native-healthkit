@@ -2,6 +2,7 @@ import type { AnyMap, HybridObject } from 'react-native-nitro-modules'
 import type { QuantitySampleForSaving } from '../types/QuantitySample'
 import type { WorkoutConfiguration } from '../types/WorkoutKit'
 import type {
+  LocationForSaving,
   QueryWorkoutSamplesWithAnchorResponse,
   WorkoutActivityType,
   WorkoutQueryOptions,
@@ -18,6 +19,7 @@ export interface WorkoutsModule extends HybridObject<{ ios: 'swift' }> {
     endDate: Date,
     totals: WorkoutTotals,
     metadata: AnyMap,
+    route?: LocationForSaving[],
   ): Promise<string>
 
   queryWorkoutSamplesWithAnchor(
